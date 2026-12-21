@@ -896,7 +896,7 @@ final class Application
         if (($order['status'] ?? '') !== 'COMPLETED') {
             $captured = $this->paypalRequest(
                 '/v2/checkout/orders/' . rawurlencode($orderId) . '/capture',
-                [],
+                (object) [],
                 $orderId . '-capture'
             );
         }
@@ -1628,7 +1628,7 @@ final class Application
         return $result;
     }
 
-    private function paypalRequest(string $path, ?array $body = null, ?string $requestId = null): array
+    private function paypalRequest(string $path, array|object|null $body = null, ?string $requestId = null): array
     {
         $id = $this->config->get('PAYPAL_CLIENT_ID');
         $secret = $this->config->get('PAYPAL_CLIENT_SECRET');
