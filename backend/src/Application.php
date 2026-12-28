@@ -888,7 +888,9 @@ final class Application
             OperationalLogger::event('error', 'paypal_payment_mismatch');
             Security::json(['ok' => false, 'error' => 'PayPal order amount or registration reference did not match.'], 400);
         }
-        if (($purchase['payee']['merchant_id'] ?? '') !== $this->config->get('PAYPAL_MERCHANT_ID')) {
+        $configuredMerchantId = $this->config->get('PAYPAL_MERCHANT_ID');
+        if ($configuredMerchantId !== ''
+            && ($purchase['payee']['merchant_id'] ?? '') !== $configuredMerchantId) {
             OperationalLogger::event('error', 'paypal_payee_mismatch');
             Security::json(['ok' => false, 'error' => 'The PayPal order belongs to a different merchant.'], 400);
         }
@@ -904,7 +906,8 @@ final class Application
         $captures = is_array($purchase) ? ($purchase['payments']['captures'] ?? []) : [];
         foreach ($captures as $capture) {
             if (($capture['status'] ?? '') === 'COMPLETED'
-                && ($purchase['payee']['merchant_id'] ?? '') === $this->config->get('PAYPAL_MERCHANT_ID')
+                && ($configuredMerchantId === ''
+                    || ($purchase['payee']['merchant_id'] ?? '') === $configuredMerchantId)
                 && CurrencyPolicy::paymentMatches(
                     $this->amountDecimal($record),
                     $expectedCurrency,
@@ -1349,9 +1352,11 @@ final class Application
                     break;
                 }
             }
+            $configuredMerchantId = $this->config->get('PAYPAL_MERCHANT_ID');
             if (($order['status'] ?? '') !== 'COMPLETED'
                 || $purchase === null
-                || ($purchase['payee']['merchant_id'] ?? '') !== $this->config->get('PAYPAL_MERCHANT_ID')
+                || ($configuredMerchantId !== ''
+                    && ($purchase['payee']['merchant_id'] ?? '') !== $configuredMerchantId)
                 || !CurrencyPolicy::paymentMatches(
                     $this->amountDecimal($record),
                     $expectedCurrency,

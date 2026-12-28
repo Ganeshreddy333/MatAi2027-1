@@ -14,18 +14,22 @@ final class PayPalOrder
         string $currency,
         string $baseUrl
     ): array {
-        return [
-            'intent' => 'CAPTURE',
-            'purchase_units' => [[
-                'reference_id' => $reference,
-                'custom_id' => $reference,
-                'description' => mb_substr($selectedItems, 0, 120),
-                'payee' => ['merchant_id' => $merchantId],
-                'amount' => [
+        $purchaseUnit = [
+            'reference_id' => $reference,
+            'custom_id' => $reference,
+            'description' => mb_substr($selectedItems, 0, 120),
+            'amount' => [
                     'currency_code' => $currency,
                     'value' => CurrencyPolicy::formatMinorUnits($amountMinor),
                 ],
-            ]],
+        ];
+        if (trim($merchantId) !== '') {
+            $purchaseUnit['payee'] = ['merchant_id' => $merchantId];
+        }
+
+        return [
+            'intent' => 'CAPTURE',
+            'purchase_units' => [$purchaseUnit],
             'payment_source' => ['paypal' => ['experience_context' => [
                 'brand_name' => 'MatAi 2027',
                 'user_action' => 'PAY_NOW',
@@ -70,8 +74,8 @@ final class PayPalOrder
             'has_order_id' => !empty($order['id']),
             'has_approval_url' => self::isPayPalUrl($approvalUrl),
             'purchase_unit_matched' => $purchase !== null,
-            'merchant_matched' => $purchase !== null
-                && ($payee['merchant_id'] ?? '') === $merchantId,
+            'merchant_matched' => $merchantId === ''
+                || ($purchase !== null && ($payee['merchant_id'] ?? '') === $merchantId),
             'amount_currency_matched' => $purchase !== null && CurrencyPolicy::paymentMatches(
                 CurrencyPolicy::formatMinorUnits($amountMinor),
                 $currency,

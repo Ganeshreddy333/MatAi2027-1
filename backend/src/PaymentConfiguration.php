@@ -27,7 +27,7 @@ final class PaymentConfiguration
         string $merchantId = '',
         string $webhookId = ''
     ): bool {
-        return $clientId !== '' && $clientSecret !== '' && $merchantId !== '' && $webhookId !== ''
+        return $clientId !== '' && $clientSecret !== '' && $webhookId !== ''
             && strtolower(trim($usdCheckoutVerified)) === 'true';
     }
 

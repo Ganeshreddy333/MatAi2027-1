@@ -31,6 +31,25 @@ final class PayPalOrderTest extends TestCase
         );
     }
 
+    public function testMerchantIdIsOptionalInPayloadAndResponseValidation(): void
+    {
+        $payload = PayPalOrder::payload(
+            'MATAI-ORDER123',
+            'Student registration',
+            '',
+            12550,
+            'USD',
+            'https://matai2027.com/'
+        );
+
+        self::assertArrayNotHasKey('payee', $payload['purchase_units'][0]);
+
+        $order = $this->validOrder();
+        $result = PayPalOrder::validateResponse($order, 'MATAI-ORDER123', '', 12550, 'USD');
+        self::assertTrue($result['valid']);
+        self::assertTrue($result['checks']['merchant_matched']);
+    }
+
     public function testAcceptsMatchingProviderOrderResponse(): void
     {
         $result = PayPalOrder::validateResponse($this->validOrder(), 'MATAI-ORDER123', 'merchant-123', 12550, 'USD');

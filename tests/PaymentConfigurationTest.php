@@ -52,6 +52,7 @@ final class PaymentConfigurationTest extends TestCase
             'merchant-id',
             'webhook-id'
         ));
-        self::assertFalse(PaymentConfiguration::paypalEnabled('client-id', 'client-secret', 'true'));
+        self::assertTrue(PaymentConfiguration::paypalEnabled('client-id', 'client-secret', 'true', '', 'webhook-id'));
+        self::assertFalse(PaymentConfiguration::paypalEnabled('client-id', 'client-secret', 'true', '', ''));
     }
 }
