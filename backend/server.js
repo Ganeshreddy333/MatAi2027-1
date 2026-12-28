@@ -295,7 +295,35 @@ function mergeDefaults(defaults, saved) {
       ? mergeDefaults(base, value)
       : value;
   });
+  const feeNames = ["Early Bird", "Mid-Term", "On-Spot"];
+  const categories = ["Speaker", "Delegate", "Poster", "Student", "Virtual"];
+  const feeTableIsValid = feeNames.every((period) => categories.every((category) => {
+    const value = Number(merged.fees && merged.fees[period] && merged.fees[period][category]);
+    return Number.isFinite(value) && value >= 100 && value <= 5000;
+  }));
+  if (!feeTableIsValid) merged.fees = JSON.parse(JSON.stringify(defaults.fees));
   return merged;
+}
+function validateRegistrationFees(fees) {
+  if (fees == null) return;
+  if (typeof fees !== "object" || Array.isArray(fees)) {
+    throw new Error("Registration fees must be an object.");
+  }
+  const categories = ["Speaker", "Delegate", "Poster", "Student", "Virtual"];
+  for (const period of ["Early Bird", "Mid-Term", "On-Spot"]) {
+    const periodFees = fees[period];
+    if (periodFees == null) continue;
+    if (typeof periodFees !== "object" || Array.isArray(periodFees)) {
+      throw new Error("Registration fees must be an object.");
+    }
+    for (const category of categories) {
+      if (periodFees[category] == null) continue;
+      const value = Number(periodFees[category]);
+      if (!Number.isFinite(value) || value < 100 || value > 5000) {
+        throw new Error("Registration fees must be between USD 100 and USD 5,000.");
+      }
+    }
+  }
 }
 function validateRegistrationPeriods(periods) {
   if (periods == null) return;
@@ -1604,6 +1632,7 @@ app.put("/admin/api/content", requireAuth, async (req, res) => {
   if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) return res.status(400).json({ ok: false, error: "Invalid content" });
   try {
     validateRegistrationPeriods(incoming.registrationPeriods);
+    validateRegistrationFees(incoming.fees);
     const accommodation = incoming.accommodation;
     if (accommodation && (!Number.isInteger(Number(accommodation.maxNights)) || Number(accommodation.maxNights) < 1 || Number(accommodation.maxNights) > 100)) {
       throw new Error("Accommodation maximum nights must be a whole number between 1 and 100.");

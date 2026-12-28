@@ -1720,6 +1720,31 @@ final class Application
                 }
             }
         }
+        if (isset($content['fees'])) {
+            if (!is_array($content['fees'])) {
+                throw new DomainException('Registration fees must be an object.');
+            }
+            $periodNames = ['Early Bird', 'Mid-Term', 'On-Spot'];
+            $categories = ['Speaker', 'Delegate', 'Poster', 'Student', 'Virtual'];
+            foreach ($periodNames as $periodName) {
+                $fees = $content['fees'][$periodName] ?? null;
+                if ($fees === null) {
+                    continue;
+                }
+                if (!is_array($fees)) {
+                    throw new DomainException('Registration fees must be an object.');
+                }
+                foreach ($categories as $category) {
+                    if (!array_key_exists($category, $fees)) {
+                        continue;
+                    }
+                    $value = $fees[$category];
+                    if (!is_numeric($value) || (float) $value < 100 || (float) $value > 5000) {
+                        throw new DomainException('Registration fees must be between USD 100 and USD 5,000.');
+                    }
+                }
+            }
+        }
         $seen = [];
         foreach (($content['coupons'] ?? []) as $coupon) {
             if (!is_array($coupon)) {

@@ -279,6 +279,19 @@ final class RegistrationService
             $savedFees = $this->arrayValue($content['fees'][$period] ?? null);
             $content['fees'][$period] = array_merge($categories, $savedFees);
         }
+        $feeTableIsValid = true;
+        foreach ($defaults['fees'] as $period => $categories) {
+            foreach ($categories as $category => $defaultValue) {
+                $value = $content['fees'][$period][$category] ?? null;
+                if (!is_numeric($value) || (float) $value < 100 || (float) $value > 5000) {
+                    $feeTableIsValid = false;
+                    break 2;
+                }
+            }
+        }
+        if (!$feeTableIsValid) {
+            $content['fees'] = $defaults['fees'];
+        }
         $content['registrationPeriods'] = array_replace_recursive(
             $defaults['registrationPeriods'],
             $content['registrationPeriods']
