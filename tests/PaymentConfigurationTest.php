@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace MatAi\Tests;
 
+use MatAi\Config;
 use MatAi\PaymentConfiguration;
 use PHPUnit\Framework\TestCase;
 
 final class PaymentConfigurationTest extends TestCase
 {
+    public function testPaypalPlaceholderMerchantIdMustBeDetectedAsAbsent(): void
+    {
+        foreach (['', 'NA', 'N/A', 'none', 'NULL'] as $merchantId) {
+            self::assertSame('', Config::normalizePayPalMerchantId($merchantId));
+        }
+        self::assertSame('merchant-123', Config::normalizePayPalMerchantId(' merchant-123 '));
+    }
+
     public function testPayPalProductionModeSelectsLiveAndSandboxModeStaysSandbox(): void
     {
         self::assertSame('live', PaymentConfiguration::paypalMode('production'));

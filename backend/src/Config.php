@@ -58,12 +58,21 @@ final class Config
         $values['SMTP_PORT'] = $values['SMTP_PORT'] ?: '587';
         $values['SMTP_ENCRYPTION'] = strtolower($values['SMTP_ENCRYPTION'] ?: 'tls');
         $values['PAYPAL_MODE'] = $values['PAYPAL_MODE'] ?: 'sandbox';
+        $values['PAYPAL_MERCHANT_ID'] = self::normalizePayPalMerchantId($values['PAYPAL_MERCHANT_ID']);
         $values['RAZORPAY_CURRENCY'] = strtoupper(trim((string) ($values['RAZORPAY_CURRENCY'] ?: 'USD')));
         if (!ctype_digit($values['MYSQL_PORT']) || (int) $values['MYSQL_PORT'] < 1 || (int) $values['MYSQL_PORT'] > 65535) {
             throw new \RuntimeException('MYSQL_PORT must be a valid TCP port.');
         }
         $values['APP_URL'] = rtrim($values['APP_URL'], '/');
         return new self($values);
+    }
+
+    public static function normalizePayPalMerchantId(string $merchantId): string
+    {
+        $merchantId = trim($merchantId);
+        return in_array(strtoupper($merchantId), ['', 'NA', 'N/A', 'NONE', 'NULL'], true)
+            ? ''
+            : $merchantId;
     }
 
     public function get(string $key, string $default = ''): string
