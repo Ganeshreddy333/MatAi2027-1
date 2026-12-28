@@ -69,7 +69,9 @@ const STRIPE_USD_CHECKOUT_VERIFIED = isExplicitlyVerified(
 );
 const PAYPAL_CLIENT_ID = process.env.PAYPAL_CLIENT_ID || "";
 const PAYPAL_CLIENT_SECRET = process.env.PAYPAL_CLIENT_SECRET || "";
-const PAYPAL_MODE = process.env.PAYPAL_MODE === "live" ? "live" : "sandbox";
+const PAYPAL_MODE = ["live", "production"].includes(String(process.env.PAYPAL_MODE || "").toLowerCase().trim())
+  ? "live"
+  : "sandbox";
 const PAYPAL_USD_CHECKOUT_VERIFIED = isExplicitlyVerified(
   process.env.PAYPAL_USD_CHECKOUT_VERIFIED || process.env.PAYPAL_EUR_CHECKOUT_VERIFIED
 );

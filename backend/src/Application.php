@@ -849,7 +849,15 @@ final class Application
             OperationalLogger::event('error', 'paypal_order_creation_failed', [
                 'stage' => $stage,
                 'exception' => $error::class,
+                'message' => mb_substr($error->getMessage(), 0, 500),
             ]);
+            if ($stage === 'paypal_api') {
+                Security::json([
+                    'ok' => false,
+                    'error' => 'Could not start PayPal checkout. Please try again or contact the organizers.',
+                    'requestId' => OperationalLogger::requestId(),
+                ], 502);
+            }
             throw $error;
         }
         Security::json([

@@ -24,6 +24,11 @@ final class OperationalLogger
         return self::$requestId;
     }
 
+    public static function requestId(): ?string
+    {
+        return self::$requestId;
+    }
+
     public static function event(string $severity, string $event, array $context = []): void
     {
         $value = self::severityValue($severity);
