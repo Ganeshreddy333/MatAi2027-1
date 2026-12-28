@@ -106,7 +106,7 @@ final class Application
             Security::json(['ok' => true, 'token' => $this->security->csrfToken()]);
         }
         if ($method === 'GET' && $path === '/api/content') {
-            Security::json(['ok' => true, 'content' => $this->store->content()]);
+            Security::json(['ok' => true, 'content' => $this->publicContent()]);
         }
         if ($method === 'GET' && $path === '/api/checkout/config') {
             $stripeEnabled = $this->pdo !== null && PaymentConfiguration::stripeEnabled(
@@ -219,6 +219,31 @@ final class Application
             $this->servePublicImage($match[1]);
         }
         Security::json(['ok' => false, 'error' => 'Not found.'], 404);
+    }
+
+    private function publicContent(): array
+    {
+        $content = $this->store->content();
+        $defaults = [
+            'fees' => [
+                'Early Bird' => ['Speaker' => 649, 'Delegate' => 749, 'Poster' => 549, 'Student' => 399, 'Virtual' => 299],
+                'Mid-Term' => ['Speaker' => 749, 'Delegate' => 849, 'Poster' => 649, 'Student' => 499, 'Virtual' => 399],
+                'On-Spot' => ['Speaker' => 849, 'Delegate' => 949, 'Poster' => 749, 'Student' => 599, 'Virtual' => 499],
+            ],
+        ];
+        $savedFees = $content['fees'] ?? null;
+        $valid = is_array($savedFees);
+        foreach ($defaults['fees'] as $period => $categories) {
+            foreach ($categories as $category => $defaultValue) {
+                $value = $savedFees[$period][$category] ?? null;
+                if (!is_numeric($value) || (float) $value < 100 || (float) $value > 5000) {
+                    $valid = false;
+                    break 2;
+                }
+            }
+        }
+        $content['fees'] = $valid ? $savedFees : $defaults['fees'];
+        return $content;
     }
 
     private function createSubmission(string $kind): never
@@ -797,6 +822,11 @@ final class Application
     private function createPayPalOrder(array $body): never
     {
         $this->requirePaymentPersistence();
+        $appUrl = $this->config->get('APP_URL');
+        if ($appUrl === '' || !filter_var($appUrl, FILTER_VALIDATE_URL)
+            || !in_array(parse_url($appUrl, PHP_URL_SCHEME), ['http', 'https'], true)) {
+            Security::json(['ok' => false, 'error' => 'PayPal checkout is not configured correctly: APP_URL must be a valid public HTTPS URL.', 'requestId' => OperationalLogger::requestId()], 503);
+        }
         if (!PaymentConfiguration::paypalEnabled(
             $this->config->get('PAYPAL_CLIENT_ID'),
             $this->config->get('PAYPAL_CLIENT_SECRET'),
@@ -857,6 +887,20 @@ final class Application
                     'error' => 'Could not start PayPal checkout. Please try again or contact the organizers.',
                     'requestId' => OperationalLogger::requestId(),
                 ], 502);
+            }
+            if ($stage === 'registration_persistence') {
+                Security::json([
+                    'ok' => false,
+                    'error' => 'PayPal checkout could not save the registration. Please try again or contact the organizers.',
+                    'requestId' => OperationalLogger::requestId(),
+                ], 503);
+            }
+            if ($stage === 'registration_update') {
+                Security::json([
+                    'ok' => false,
+                    'error' => 'PayPal checkout was created but registration could not be finalized. Please contact the organizers.',
+                    'requestId' => OperationalLogger::requestId(),
+                ], 503);
             }
             throw $error;
         }
