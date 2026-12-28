@@ -61,7 +61,10 @@ final class PayPalOrder
         $purchaseUnits = $order['purchase_units'] ?? [];
         if (is_array($purchaseUnits)) {
             foreach ($purchaseUnits as $unit) {
-                if (is_array($unit) && ($unit['custom_id'] ?? '') === $reference) {
+                if (!is_array($unit)) continue;
+                $matchesCustomId = ($unit['custom_id'] ?? '') === $reference;
+                $matchesReferenceId = ($unit['reference_id'] ?? '') === $reference;
+                if ($matchesCustomId || $matchesReferenceId) {
                     $purchase = $unit;
                     break;
                 }
@@ -75,7 +78,8 @@ final class PayPalOrder
             'has_approval_url' => self::isPayPalUrl($approvalUrl),
             'purchase_unit_matched' => $purchase !== null,
             'merchant_matched' => $merchantId === ''
-                || ($purchase !== null && ($payee['merchant_id'] ?? '') === $merchantId),
+                || $payee === []
+                || ($payee['merchant_id'] ?? '') === $merchantId,
             'amount_currency_matched' => $purchase !== null && CurrencyPolicy::paymentMatches(
                 CurrencyPolicy::formatMinorUnits($amountMinor),
                 $currency,

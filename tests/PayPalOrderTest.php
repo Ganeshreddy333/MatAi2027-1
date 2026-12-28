@@ -58,6 +58,19 @@ final class PayPalOrderTest extends TestCase
         self::assertSame('https://www.paypal.com/checkoutnow?token=order123', $result['approvalUrl']);
     }
 
+    public function testAcceptsReferenceIdAndMissingEchoedPayeeInCreateResponse(): void
+    {
+        $order = $this->validOrder();
+        unset($order['purchase_units'][0]['custom_id'], $order['purchase_units'][0]['payee']);
+        $order['purchase_units'][0]['reference_id'] = 'MATAI-ORDER123';
+
+        $result = PayPalOrder::validateResponse($order, 'MATAI-ORDER123', 'merchant-123', 12550, 'USD');
+
+        self::assertTrue($result['valid']);
+        self::assertTrue($result['checks']['purchase_unit_matched']);
+        self::assertTrue($result['checks']['merchant_matched']);
+    }
+
     public function testRejectsMismatchedAmountAndCurrency(): void
     {
         $order = $this->validOrder();
